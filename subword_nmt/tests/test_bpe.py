@@ -4,6 +4,8 @@
 from __future__ import unicode_literals
 import unittest
 import codecs
+import io
+import pickle
 
 import os,sys,inspect
 currentdir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
@@ -31,6 +33,25 @@ class TestBPELearnMethod(unittest.TestCase):
 
         outlines.close()
         reflines.close()
+
+class TestBPECheckpoint(unittest.TestCase):
+
+    def test_restore_legacy_text_tokenizer(self):
+        # Instance fields saved by the GNMT dependency (48ba99e).
+        tokenizer = BPE.__new__(BPE)
+        tokenizer.__dict__.update(version=(0, 2), bpe_codes={('a', 'b</w>'): 0},
+                                  bpe_codes_reverse={'ab</w>': ('a', 'b</w>')},
+                                  separator='@@', vocab=None, glossaries=['[ID]'], cache={})
+        restored = pickle.loads(pickle.dumps(tokenizer))
+        self.assertEqual(restored.process_line(' ab x[ID]y ID \n'),
+                         ' ab x@@ [ID]@@ y I@@ D \n')
+
+    def test_restore_byte_tokenizer(self):
+        tokenizer = BPE(io.BytesIO(b'#version: 0.2\na b</w>\n'), separator=b'@@',
+                        glossaries=['[0-9]+'], is_bytes=True)
+        restored = pickle.loads(pickle.dumps(tokenizer))
+        self.assertEqual(restored.process_line(b'ab 123'), b'ab 123')
+
 
 class TestBPESegmentMethod(unittest.TestCase):
 
