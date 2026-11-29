@@ -84,6 +84,20 @@ class BPE(object):
 
         self.cache = {}
 
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        if 'is_bytes' not in state:
+            # Checkpoints predating byte-level BPE always processed text.
+            self.is_bytes = False
+            self.strip_chars = '\r\n '
+            self.newline_char = '\n'
+            self.split_char = ' '
+        if 'glossaries_regex' not in state:
+            # Before regex support, glossary entries matched literal text.
+            self.glossaries = [re.escape(entry) for entry in self.glossaries]
+            self.glossaries_regex = (re.compile('^({})$'.format('|'.join(self.glossaries)))
+                                     if self.glossaries else None)
+
     def process_lines(self, filename, outfile, dropout=0, num_workers=1):
 
         if sys.version_info < (3, 0) :
