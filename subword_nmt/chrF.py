@@ -94,7 +94,10 @@ def f1(correct, total_hyp, total_ref, max_length, beta=3, smooth=0):
     precision /= max_length
     recall /= max_length
 
-    return (1 + beta**2) * (precision*recall) / ((beta**2 * precision) + recall), precision, recall
+    denom = (beta**2 * precision) + recall
+    if denom == 0:
+        return 0.0, precision, recall
+    return (1 + beta**2) * (precision*recall) / denom, precision, recall
 
 def main(args):
 
